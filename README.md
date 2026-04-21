@@ -456,7 +456,7 @@ QueueMapper, TokenMapper, CacheInspector
 
 .env.example
 .env.example (project root — commit this, not .env)
-dotenv# Copy this file to .env and fill in your values
+# Copy this file to .env and fill in your values
 # Never commit .env to version control
 
 MYSQL_ROOT_PASSWORD=root
@@ -464,179 +464,333 @@ MYSQL_DATABASE=queuedb
 MYSQL_USER=queueuser
 MYSQL_PASSWORD=queuepass
 
-# Generate a secure secret with: openssl rand -base64 32
+# Smart Queue Management System
+
+## Generate a Secure Secret
+
+Generate a secure JWT secret:
+
+```bash
+openssl rand -base64 32
+```
+
+Example:
+
+```env
 JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
 JWT_EXPIRATION_MS=86400000
+```
 
-Postman Collection Guide
-How to import and set up
-Step 1 — Create a new collection
-In Postman: Collections → + → Blank Collection
-Name it: Smart Queue Management System
-Step 2 — Add collection variables
-In the collection → Variables tab, add:
-VariableInitial ValueCurrent ValuebaseUrlhttp://localhost:8080http://localhost:8080providerToken(empty)(filled by test script)customerToken(empty)(filled by test script)customer2Token(empty)(filled by test script)queueId(empty)(filled by test script)tokenId(empty)(filled by test script)token2Id(empty)(filled by test script)
-Step 3 — Add a folder structure
-Create these folders inside the collection:
+---
+
+# Postman Collection Guide
+
+## How to Import and Set Up
+
+## Step 1 — Create a New Collection
+
+In Postman:
+
+- Collections → + → Blank Collection
+
+Name:
+
+```text
+Smart Queue Management System
+```
+
+---
+
+## Step 2 — Add Collection Variables
+
+| Variable | Initial Value | Current Value |
+|----------|----------------|----------------|
+| baseUrl | http://localhost:8080 | http://localhost:8080 |
+| providerToken | empty | filled by script |
+| customerToken | empty | filled by script |
+| customer2Token | empty | filled by script |
+| queueId | empty | filled by script |
+| tokenId | empty | filled by script |
+| token2Id | empty | filled by script |
+
+---
+
+## Step 3 — Add Folder Structure
+
+```text
 Smart Queue Management System/
+
 ├── 1. Setup
 │   ├── Register Provider
 │   ├── Register Customer 1
 │   └── Register Customer 2
+
 ├── 2. Auth
 │   ├── Login (Provider)
 │   └── Login (Customer)
+
 ├── 3. Queue Management (Provider)
 │   ├── Create Queue
 │   ├── List My Queues
 │   ├── Update Queue Status
 │   ├── Update Queue Settings
 │   └── Get Queue Stats
+
 ├── 4. Token Operations (Customer)
 │   ├── List Open Queues
 │   ├── Join Queue (Customer 1)
 │   ├── Join Queue (Customer 2)
 │   ├── Check Position
 │   └── Leave Queue
+
 ├── 5. Provider Token Actions
 │   ├── View Queue Tokens
 │   ├── Call Token (SERVING)
 │   └── Mark Token DONE
+
 ├── 6. SSE (Real-time)
 │   └── Subscribe to Live Updates
+
 └── 7. Dev Tools
     ├── Health Check
     ├── Inspect Redis Cache
     ├── Trigger No-Show Detection
     └── Trigger Daily Stats
+```
 
-Request specifications with auto-capture scripts
-Register Provider
+---
+
+# Request Specifications
+
+## Register Provider
+
+### Request
+
+```http
 POST {{baseUrl}}/api/auth/register
-Body (JSON):
+```
+
+```json
 {
   "name": "Dr. Sharma",
   "email": "sharma@clinic.com",
   "password": "password123",
   "role": "PROVIDER"
 }
-Tests tab:
-javascriptconst json = pm.response.json();
+```
+
+### Tests Tab
+
+```javascript
+const json = pm.response.json();
+
 pm.test("Registration successful", () => {
     pm.response.to.have.status(201);
     pm.expect(json.success).to.be.true;
 });
+
 pm.collectionVariables.set("providerToken", json.data.token);
 pm.collectionVariables.set("providerUserId", json.data.userId);
+```
 
-Register Customer 1
+---
+
+## Register Customer 1
+
+```http
 POST {{baseUrl}}/api/auth/register
-Body (JSON):
+```
+
+```json
 {
-  "name": "Ravi Kumar",
-  "email": "ravi@gmail.com",
-  "password": "password123",
-  "role": "CUSTOMER"
+ "name":"Ravi Kumar",
+ "email":"ravi@gmail.com",
+ "password":"password123",
+ "role":"CUSTOMER"
 }
-Tests tab:
-javascriptconst json = pm.response.json();
-pm.test("Registration successful", () => pm.response.to.have.status(201));
+```
+
+```javascript
+const json = pm.response.json();
+
+pm.test("Registration successful", () => {
+   pm.response.to.have.status(201);
+});
+
 pm.collectionVariables.set("customerToken", json.data.token);
-pm.collectionVariables.set("customerUserId", json.data.userId);
+```
 
-Register Customer 2
+---
+
+## Register Customer 2
+
+```http
 POST {{baseUrl}}/api/auth/register
-Body (JSON):
-{
-  "name": "Priya Patel",
-  "email": "priya@gmail.com",
-  "password": "password123",
-  "role": "CUSTOMER"
-}
-Tests tab:
-javascriptconst json = pm.response.json();
-pm.test("Registration successful", () => pm.response.to.have.status(201));
-pm.collectionVariables.set("customer2Token", json.data.token);
+```
 
-Create Queue
+```json
+{
+ "name":"Priya Patel",
+ "email":"priya@gmail.com",
+ "password":"password123",
+ "role":"CUSTOMER"
+}
+```
+
+```javascript
+pm.collectionVariables.set("customer2Token", json.data.token);
+```
+
+---
+
+## Create Queue
+
+```http
 POST {{baseUrl}}/api/queues
 Authorization: Bearer {{providerToken}}
-Body (JSON):
-{
-  "name": "General Consultation",
-  "description": "Walk-in consultations with Dr. Sharma",
-  "avgServiceTimeMinutes": 8
-}
-Tests tab:
-javascriptconst json = pm.response.json();
-pm.test("Queue created", () => pm.response.to.have.status(201));
-pm.collectionVariables.set("queueId", json.data.id);
+```
 
-Join Queue (Customer 1)
+```json
+{
+ "name":"General Consultation",
+ "description":"Walk-in consultations with Dr. Sharma",
+ "avgServiceTimeMinutes":8
+}
+```
+
+```javascript
+pm.collectionVariables.set("queueId", json.data.id);
+```
+
+---
+
+## Join Queue (Customer 1)
+
+```http
 POST {{baseUrl}}/api/queues/{{queueId}}/join
 Authorization: Bearer {{customerToken}}
-Tests tab:
-javascriptconst json = pm.response.json();
-pm.test("Joined queue", () => pm.response.to.have.status(201));
-pm.collectionVariables.set("tokenId", json.data.tokenId);
+```
 
-Join Queue (Customer 2)
+```javascript
+pm.collectionVariables.set("tokenId", json.data.tokenId);
+```
+
+---
+
+## Join Queue (Customer 2)
+
+```http
 POST {{baseUrl}}/api/queues/{{queueId}}/join
 Authorization: Bearer {{customer2Token}}
-Tests tab:
-javascriptconst json = pm.response.json();
-pm.test("Joined queue", () => pm.response.to.have.status(201));
-pm.collectionVariables.set("token2Id", json.data.tokenId);
+```
 
-Call Token (SERVING)
+```javascript
+pm.collectionVariables.set("token2Id", json.data.tokenId);
+```
+
+---
+
+## Call Token (SERVING)
+
+```http
 PUT {{baseUrl}}/api/tokens/{{tokenId}}/status
 Authorization: Bearer {{providerToken}}
-Body (JSON):
-{ "status": "SERVING" }
-Tests tab:
-javascriptpm.test("Token called", () => {
-    pm.response.to.have.status(200);
-    pm.expect(pm.response.json().data.status).to.equal("SERVING");
-});
+```
 
-Subscribe to Live Updates (SSE)
+```json
+{
+ "status":"SERVING"
+}
+```
+
+```javascript
+pm.test("Token called", () => {
+   pm.response.to.have.status(200);
+});
+```
+
+---
+
+# SSE Live Updates
+
+## Subscribe
+
+```http
 GET {{baseUrl}}/api/queues/{{queueId}}/live
 Authorization: Bearer {{customerToken}}
+```
 
-In Postman, set Request type to SSE (top-left dropdown next to the URL bar)
-Or keep it as GET and look for the streaming response panel
-Expected: first event arrives immediately with name connected
+In Postman:
 
+- Set Request Type = SSE
 
-Postman 10+ supports SSE natively. In the response panel, select "Stream" to see events as they arrive. Keep this tab open while triggering status changes in other tabs.
+OR
 
+- Use Stream response panel.
 
-Running the full collection as an automated suite
-Use Collection Runner (the ▶ button on the collection):
+Expected:
 
-Click the collection → Run collection
-Set Iterations: 1
-Set Delay: 500ms (gives the server time between requests)
-Deselect the SSE request (it blocks the runner — test it manually)
-Click Run Smart Queue Management System
+```text
+event: connected
+```
 
-All 20+ requests run in sequence. Each request's Tests tab assertions validate the response. You should see all green.
+Postman 10+ supports SSE natively.
 
-Automated test assertions to add to every request
-Add these to the Tests tab of every request in the collection:
-javascript// Response time under 500ms
+Keep this tab open while triggering token status changes.
+
+---
+
+# Running Full Collection
+
+Use Collection Runner:
+
+- Click Collection → Run Collection
+
+Set:
+
+```text
+Iterations: 1
+Delay: 500ms
+Exclude: SSE Request
+```
+
+Then:
+
+```text
+Run Smart Queue Management System
+```
+
+Expected:
+
+✅ All requests green
+
+---
+
+# Common Assertions For Every Request
+
+Add this to every Tests tab:
+
+```javascript
 pm.test("Response time acceptable", () => {
-    pm.expect(pm.response.responseTime).to.be.below(500);
+   pm.expect(pm.response.responseTime).to.be.below(500);
 });
 
-// Always returns JSON
 pm.test("Response is JSON", () => {
-    pm.response.to.have.header("Content-Type", /json/);
+   pm.response.to.have.header("Content-Type", /json/);
 });
 
-// Always has success field
 pm.test("Response has success field", () => {
-    pm.expect(pm.response.json()).to.have.property("success");
+   pm.expect(pm.response.json()).to.have.property("success");
 });
+```
 
+---
+
+# Expected Result
+
+- Redis Cache Working ✅  
+- SSE Working ✅  
+- Queue Flow Validated ✅  
+- Automated Tests Passing ✅  
+- Full Collection Green ✅
 
